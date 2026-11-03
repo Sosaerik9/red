@@ -1,486 +1,943 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Red Soberana IP - App Operador Total</title>
-    <link rel="manifest" href="data:application/manifest+json;charset=utf-8,{
-        %22name%22: %22Red Soberana IP%22,
-        %22short_name%22: %22SoberanaIP%22,
-        %22start_url%22: %22.%22,
-        %22display%22: %22standalone%22,
-        %22background_color%22: %22%23070913%22,
-        %22theme_color%22: %22%2300f2fe%22
-    }">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión y Asignación de Cartera de Clientes</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (XLSX) CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0f172a',
+                        cardBg: '#1e293b',
+                        cardHover: '#334155',
+                        accentGreen: '#10b981',
+                        accentGreenHover: '#059669',
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        :root {
-            --bg-dark: #070913;
-            --card-bg: #101728;
-            --accent: #00f2fe;
-            --accent-green: #00e676;
-            --accent-red: #ff3366;
-            --accent-orange: #ff9800;
-            --text-main: #ffffff;
-            --text-muted: #8fa3bf;
+        /* Personalización de la barra de desplazamiento (Scrollbar) */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
         }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            margin: 0;
-            padding: 12px;
-            padding-bottom: 40px;
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+            border-radius: 4px;
         }
-
-        .container {
-            max-width: 480px;
-            margin: 0 auto;
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
         }
-
-        /* Barra de Pestañas (Tal como en tu imagen) */
-        .nav-tabs {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 4px;
-            background: var(--card-bg);
-            border-radius: 12px;
-            padding: 6px;
-            margin-bottom: 16px;
-            border: 1px solid #1f2d4a;
-        }
-
-        .tab-btn {
-            background: none;
-            border: none;
-            padding: 8px 2px;
-            color: var(--text-muted);
-            font-weight: bold;
-            font-size: 0.7rem;
-            border-radius: 8px;
-            cursor: pointer;
-            text-align: center;
-            transition: 0.2s;
-        }
-
-        .tab-btn.active {
-            background: var(--accent);
-            color: #000;
-        }
-
-        .section-view {
-            display: none;
-        }
-
-        .section-view.active {
-            display: block;
-        }
-
-        .card {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 16px;
-            margin-bottom: 14px;
-            border: 1px solid #1f2d4a;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-        }
-
-        .card h2 {
-            font-size: 0.95rem;
-            color: var(--text-muted);
-            margin-bottom: 10px;
-            margin-top: 0;
-        }
-
-        input, select {
-            width: 100%;
-            background: #1a253f;
-            border: 1px solid #2a3b5f;
-            border-radius: 8px;
-            padding: 10px;
-            color: white;
-            margin-bottom: 10px;
-            font-size: 0.9rem;
-            box-sizing: border-box;
-        }
-
-        .btn {
-            width: 100%;
-            background: var(--accent-green);
-            color: #000;
-            border: none;
-            padding: 12px;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 0.95rem;
-            cursor: pointer;
-            transition: opacity 0.2s;
-        }
-
-        .btn:hover { opacity: 0.9; }
-
-        .numero-asignado-box {
-            background: linear-gradient(135deg, #1f4068, #162447);
-            border-radius: 12px;
-            padding: 14px;
-            text-align: center;
-            border: 1px solid #00f2fe55;
-            margin-bottom: 14px;
-        }
-
-        .numero-texto {
-            font-size: 1.3rem;
-            font-weight: bold;
-            color: var(--accent);
-            margin: 4px 0;
-        }
-
-        .dialer-screen {
-            background: #0b111e;
-            border: 1px solid #2a3b5f;
-            border-radius: 10px;
-            padding: 10px;
-            font-size: 1.1rem;
-            text-align: center;
-            letter-spacing: 1px;
-            margin-bottom: 12px;
-            color: #fff;
-            word-break: break-all;
-        }
-
-        .dialer-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-
-        .dial-btn {
-            background: #1a253f;
-            border: 1px solid #2a3b5f;
-            border-radius: 50%;
-            width: 50px;
-            height: 50px;
-            margin: 0 auto;
-            color: white;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .dial-btn:active { background: var(--accent); color: #000; }
-
-        .btn-call { background: var(--accent-green); color: #000; }
-        .btn-hangup { background: var(--accent-red); color: #fff; display: none; margin-top: 8px; }
-
-        .history-item {
-            background: #1a253f;
-            padding: 10px;
-            border-radius: 8px;
-            margin-bottom: 6px;
-            font-size: 0.8rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+        ::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
         }
     </style>
 </head>
-<body>
+<body class="bg-darkBg text-slate-100 min-h-screen font-sans antialiased pb-12">
 
-    <div class="container">
-        <div style="text-align: center; margin-bottom: 12px;">
-            <h1 style="font-size: 1.1rem; color: var(--accent); margin: 0;">🌐 Red Soberana IP</h1>
-            <p style="font-size: 0.7rem; color: var(--text-muted); margin: 2px 0 0 0;">Sistema Autónomo de Conectividad</p>
-        </div>
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-        <!-- Botones de Navegación Superiores (Funcionales) -->
-        <div class="nav-tabs">
-            <button class="tab-btn active" id="tab-1" onclick="cambiarSeccion('perfil')">👤 Perfil</button>
-            <button class="tab-btn" id="tab-2" onclick="cambiarSeccion('billetera')">💳 Billetera</button>
-            <button class="tab-btn" id="tab-3" onclick="cambiarSeccion('paquetes')">📦 Paquetes</button>
-            <button class="tab-btn" id="tab-4" onclick="cambiarSeccion('llamadas')">📞 Llamadas</button>
-            <button class="tab-btn" id="tab-5" onclick="cambiarSeccion('admin')">⚙️ Admin</button>
-        </div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
 
-        <!-- ================= 1. SECCIÓN PERFIL ================= -->
-        <div id="seccion-perfil" class="section-view active">
-            <div class="card" style="text-align: center;">
-                <h2>Estado de tu Línea</h2>
-                <div class="numero-asignado-box" style="margin-bottom: 10px;">
-                    <span style="font-size: 0.75rem; color: var(--text-muted);">Número Asignado</span>
-                    <div class="numero-texto" id="mi-numero-display">+58 500-0001</div>
+        <!-- Header Bar -->
+        <header class="bg-cardBg border border-slate-700/60 rounded-2xl p-5 shadow-2xl flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400">
+                    <i data-lucide="users" class="w-8 h-8"></i>
                 </div>
-                <p style="font-size: 0.8rem; color: var(--accent-green);">Estado: <strong>ACTIVO Y OPERATIVO</strong></p>
-            </div>
-
-            <div class="card">
-                <h2>Configuración de Usuario</h2>
-                <input type="text" id="nombre-usuario" value="Cliente Soberano" placeholder="Tu Nombre" />
-                <button class="btn" style="background: #2979ff; color: white;" onclick="guardarPerfil()">Guardar Cambios</button>
-            </div>
-        </div>
-
-        <!-- ================= 2. SECCIÓN BILLETERA ================= -->
-        <div id="seccion-billetera" class="section-view">
-            <div class="card" style="text-align: center;">
-                <h2>Saldo Disponible</h2>
-                <div style="font-size: 2rem; font-weight: bold; color: var(--accent-green);" id="saldo-usuario">$5.00</div>
-                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Disponible para llamadas y datos</p>
-            </div>
-
-            <div class="card">
-                <h2>Reportar Pago (Pago Móvil / Transferencia)</h2>
-                <input type="number" id="monto-pago" placeholder="Monto en USD (ej. 10)" />
-                <input type="text" id="ref-pago" placeholder="Últimos 4 dígitos de Referencia" />
-                <button class="btn" onclick="enviarReportePago()">Enviar Reporte al Operador</button>
-            </div>
-        </div>
-
-        <!-- ================= 3. SECCIÓN PAQUETES ================= -->
-        <div id="seccion-paquetes" class="section-view">
-            <div class="card">
-                <h2>Tienda de Paquetes de Datos</h2>
-                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Compra megas para navegar con tu operadora actual manteniendo tu línea IP activa.</p>
-                
-                <div class="history-item" style="flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 10px;">
-                    <div><strong>Paquete Básico (2 GB)</strong></div>
-                    <div style="font-size: 0.75rem; color: var(--text-muted);">Válido por 7 días en cualquier red móvil.</div>
-                    <button class="btn" style="padding: 8px; font-size: 0.85rem;" onclick="comprarPaquete(3.00, '2 GB Básicos')">Comprar por $3.00</button>
-                </div>
-
-                <div class="history-item" style="flex-direction: column; align-items: flex-start; gap: 6px;">
-                    <div><strong>Paquete Ilimitado (24 Horas)</strong></div>
-                    <div style="font-size: 0.75rem; color: var(--text-muted);">Acceso total sin restricciones por un día.</div>
-                    <button class="btn" style="padding: 8px; font-size: 0.85rem;" onclick="comprarPaquete(5.00, 'Ilimitado 24H')">Comprar por $5.00</button>
+                <div>
+                    <h1 class="text-2xl font-bold text-white tracking-wide flex items-center gap-2">
+                        Sistema de Asignación de Cartera
+                    </h1>
+                    <p class="text-slate-400 text-xs sm:text-sm">Gestión masiva, asignación por rangos de filas y exportación de clientes por promotor.</p>
                 </div>
             </div>
-        </div>
+            
+            <div class="flex items-center gap-3">
+                <button onclick="cargarDatosDemo()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 px-3 py-2 rounded-xl transition flex items-center gap-1.5 font-medium">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> Cargar 12,000 Demo
+                </button>
+                <button onclick="exportarReporteGlobal()" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-xl shadow-lg shadow-emerald-900/30 transition flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4"></i> Exportar General (.xlsx)
+                </button>
+            </div>
+        </header>
 
-        <!-- ================= 4. SECCIÓN LLAMADAS IP ================= -->
-        <div id="seccion-llamadas" class="section-view">
-            <div class="card">
-                <h2>Marcador de Red IP</h2>
-                <div class="dialer-screen" id="pantalla-marcador">+58 500-</div>
-
-                <div class="dialer-grid">
-                    <button class="dial-btn" onclick="marcarDigito('1')">1</button>
-                    <button class="dial-btn" onclick="marcarDigito('2')">2</button>
-                    <button class="dial-btn" onclick="marcarDigito('3')">3</button>
-                    <button class="dial-btn" onclick="marcarDigito('4')">4</button>
-                    <button class="dial-btn" onclick="marcarDigito('5')">5</button>
-                    <button class="dial-btn" onclick="marcarDigito('6')">6</button>
-                    <button class="dial-btn" onclick="marcarDigito('7')">7</button>
-                    <button class="dial-btn" onclick="marcarDigito('8')">8</button>
-                    <button class="dial-btn" onclick="marcarDigito('9')">9</button>
-                    <button class="dial-btn" onclick="marcarDigito('*')">*</button>
-                    <button class="dial-btn" onclick="marcarDigito('0')">0</button>
-                    <button class="dial-btn" onclick="borrarDigito()">⌫</button>
+        <!-- KPI Cards Grid -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-cardBg border border-slate-700/60 rounded-2xl p-4 shadow-lg flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Clientes</p>
+                    <h3 id="statTotal" class="text-2xl font-bold text-white mt-1">0</h3>
                 </div>
-
-                <button class="btn btn-call" id="btn-llamar" onclick="iniciarLlamadaReal()">📞 Llamar por Red IP</button>
-                <button class="btn btn-hangup" id="btn-colgar" onclick="colgarLlamadaReal()">🔴 Colgar Llamada</button>
-
-                <div id="estado-llamada" style="text-align: center; font-size: 0.8rem; margin-top: 10px; color: var(--accent-green);">🟢 Línea lista</div>
-                <audio id="remote-audio" autoplay></audio>
-            </div>
-        </div>
-
-        <!-- ================= 5. SECCIÓN ADMIN ================= -->
-        <div id="seccion-admin" class="section-view">
-            <div class="card" style="border-color: var(--accent-orange);">
-                <h2 style="color: var(--accent-orange);">Panel de Control Operador</h2>
-                <input type="text" id="nuevo-num-pool" placeholder="Ej: +58 500-0045" />
-                <button class="btn" style="background: var(--accent-orange); color: #000; margin-bottom: 12px;" onclick="agregarNumeroAlPool()">➕ Añadir Número al Pool</button>
-                <div id="lista-pool-numeros"></div>
+                <div class="p-2.5 bg-slate-800 rounded-xl text-blue-400">
+                    <i data-lucide="database" class="w-6 h-6"></i>
+                </div>
             </div>
 
-            <div class="card">
-                <h2>Solicitudes de Recarga Pendientes</h2>
-                <div id="lista-solicitudes-admin">
-                    <div style="text-align: center; color: var(--text-muted); font-size: 0.8rem;">No hay pagos pendientes.</div>
+            <div class="bg-cardBg border border-slate-700/60 rounded-2xl p-4 shadow-lg flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Pendientes</p>
+                    <h3 id="statPendientes" class="text-2xl font-bold text-amber-400 mt-1">0</h3>
+                </div>
+                <div class="p-2.5 bg-slate-800 rounded-xl text-amber-400">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <div class="bg-cardBg border border-slate-700/60 rounded-2xl p-4 shadow-lg flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Asignados</p>
+                    <h3 id="statAsignados" class="text-2xl font-bold text-emerald-400 mt-1">0</h3>
+                </div>
+                <div class="p-2.5 bg-slate-800 rounded-xl text-emerald-400">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <div class="bg-cardBg border border-slate-700/60 rounded-2xl p-4 shadow-lg flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Promotores</p>
+                    <h3 id="statPromotores" class="text-2xl font-bold text-purple-400 mt-1">0</h3>
+                </div>
+                <div class="p-2.5 bg-slate-800 rounded-xl text-purple-400">
+                    <i data-lucide="user-check" class="w-6 h-6"></i>
                 </div>
             </div>
         </div>
+
+        <!-- Main Layout Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Panel Izquierdo: Cargar Archivo y Asignación (5 columnas) -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- Card 1: Subida de Archivo -->
+                <div class="bg-cardBg border border-slate-700/60 rounded-2xl p-5 shadow-xl space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="file-up" class="w-5 h-5 text-emerald-400"></i>
+                            1. Cargar Archivo de Clientes
+                        </h2>
+                        <span id="badgeFuente" class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Sin datos</span>
+                    </div>
+
+                    <label class="group relative flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-emerald-500 rounded-xl p-5 cursor-pointer bg-slate-900/60 hover:bg-slate-900/80 transition-all text-center">
+                        <div class="p-3 bg-slate-800 group-hover:bg-emerald-500/10 rounded-full text-slate-400 group-hover:text-emerald-400 transition mb-2">
+                            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                        </div>
+                        <span id="txtNombreArchivo" class="text-xs font-semibold text-slate-300 group-hover:text-emerald-400 transition">
+                            Sube Excel (.xlsx, .xls), CSV o TXT
+                        </span>
+                        <span class="text-[11px] text-slate-500 mt-0.5">Arrastra el archivo o haz clic aquí</span>
+                        <input type="file" id="inputFile" accept=".xlsx, .xls, .csv, .txt" class="hidden" onchange="cargarArchivo(event)">
+                    </label>
+                </div>
+
+                <!-- Card 2: Gestión de Promotores -->
+                <div class="bg-cardBg border border-slate-700/60 rounded-2xl p-5 shadow-xl space-y-4">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="user-plus" class="w-5 h-5 text-emerald-400"></i>
+                        2. Promotores de Ventas
+                    </h2>
+
+                    <div class="flex gap-2">
+                        <input type="text" id="inputNombrePromotor" placeholder="Nombre del promotor (Ej. Carlos Pérez)" 
+                            class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 transition">
+                        <button onclick="agregarPromotor()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2.5 rounded-xl text-sm shadow-md transition flex items-center gap-1">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Añadir
+                        </button>
+                    </div>
+
+                    <!-- Lista resumida de promotores -->
+                    <div id="contenedorListaPromotores" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        <!-- Generado dinámicamente -->
+                    </div>
+                </div>
+
+                <!-- Card 3: Panel de Asignación por Bloques/Rangos -->
+                <div class="bg-cardBg border border-slate-700/60 rounded-2xl p-5 shadow-xl space-y-4">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="layers" class="w-5 h-5 text-emerald-400"></i>
+                        3. Asignar Lote de Clientes
+                    </h2>
+
+                    <!-- Selección de Promotor -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Seleccionar Promotor Destino:</label>
+                        <select id="selectPromotorDestino" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 transition">
+                            <option value="">-- Elige un promotor --</option>
+                        </select>
+                    </div>
+
+                    <!-- Pestañas de Modo de Asignación -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Modo de Selección:</label>
+                        <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                            <button id="btnModoCantidad" onclick="setModoAsignacion('cantidad')" class="py-2 text-xs font-semibold rounded-lg transition bg-emerald-600 text-white shadow">
+                                Por Cantidad
+                            </button>
+                            <button id="btnModoRango" onclick="setModoAsignacion('rango')" class="py-2 text-xs font-semibold rounded-lg transition text-slate-400 hover:text-white">
+                                Por Rango de Filas
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Campos según el modo -->
+                    <div id="campoModoCantidad" class="space-y-1">
+                        <label class="block text-xs text-slate-400">Cantidad de clientes pendientes a asignar:</label>
+                        <input type="number" id="inputCantidadAsignar" value="500" min="1" 
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <p class="text-[11px] text-slate-500">Se tomarán automáticamente los primeros N clientes no asignados.</p>
+                    </div>
+
+                    <div id="campoModoRango" class="hidden space-y-2">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-400">Fila Desde (1):</label>
+                                <input type="number" id="inputFilaDesde" value="1" min="1" 
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400">Fila Hasta:</label>
+                                <input type="number" id="inputFilaHasta" value="500" min="1" 
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Se asignará exactamente el rango especificado de filas.</p>
+                    </div>
+
+                    <!-- Botón Ejecutar Asignación -->
+                    <button onclick="ejecutarAsignacion()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-900/40 transition flex items-center justify-center gap-2">
+                        <i data-lucide="check-square" class="w-5 h-5"></i>
+                        Asignar Clientes Ahora
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Panel Derecho: Visor de Clientes + Historial de Registros (7 columnas) -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Card: Visor Fijo de Clientes con Scrollbar -->
+                <div class="bg-cardBg border border-slate-700/60 rounded-2xl p-5 shadow-xl space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700/60 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="list-filter" class="w-5 h-5 text-emerald-400"></i>
+                            <h2 class="text-base font-bold text-white">Visor de Clientes Cargados</h2>
+                        </div>
+                        <!-- Buscador y filtro -->
+                        <div class="flex items-center gap-2">
+                            <div class="relative flex-1 sm:w-48">
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+                                <input type="text" id="inputBuscarCliente" placeholder="Buscar cliente..." onkeyup="filtrarTablaClientes()" 
+                                    class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <select id="selectFiltroEstado" onchange="filtrarTablaClientes()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                                <option value="todos">Todos</option>
+                                <option value="pendiente">Pendientes</option>
+                                <option value="asignado">Asignados</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Tabla Fija con Scroll Vertical -->
+                    <div class="relative overflow-hidden rounded-xl border border-slate-700/80 bg-slate-900/60">
+                        <div class="max-h-[380px] overflow-y-auto overflow-x-auto" id="scrollContainerClientes">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="sticky top-0 bg-slate-900 border-b border-slate-700 z-10 text-slate-400 uppercase font-semibold">
+                                    <tr>
+                                        <th class="py-2.5 px-3 w-12 text-center">Fila</th>
+                                        <th class="py-2.5 px-3">Nombre</th>
+                                        <th class="py-2.5 px-3">Teléfono</th>
+                                        <th class="py-2.5 px-3">Correo / Ciudad</th>
+                                        <th class="py-2.5 px-3 text-center">Estado / Asignado A</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyClientes" class="divide-y divide-slate-800/60">
+                                    <tr>
+                                        <td colspan="5" class="py-12 text-center text-slate-500">
+                                            <i data-lucide="folder-open" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                                            No hay clientes cargados aún. Suba un archivo o cargue la demo.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center text-[11px] text-slate-400 px-1 pt-1">
+                        <span id="lblPaginacionInfo">Mostrando 0 registros</span>
+                        <span>Usa el scroll o rueda del mouse para desplazarte por los clientes</span>
+                    </div>
+                </div>
+
+                <!-- Card: Historial y Logbook de Asignaciones -->
+                <div class="bg-cardBg border border-slate-700/60 rounded-2xl p-5 shadow-xl space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="history" class="w-5 h-5 text-emerald-400"></i>
+                            <h2 class="text-base font-bold text-white">Historial de Registros de Asignación (Logbook)</h2>
+                        </div>
+                        <span id="cntRegistrosLog" class="text-xs bg-slate-800 text-slate-300 font-semibold px-2.5 py-1 rounded-lg border border-slate-700">0 Lotes</span>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-900/60 max-h-64 overflow-y-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="sticky top-0 bg-slate-900 border-b border-slate-700 text-slate-400 uppercase font-semibold">
+                                <tr>
+                                    <th class="py-2.5 px-3">Fecha / Hora</th>
+                                    <th class="py-2.5 px-3">Promotor</th>
+                                    <th class="py-2.5 px-3 text-center">Rango de Filas</th>
+                                    <th class="py-2.5 px-3 text-center">Cantidad</th>
+                                    <th class="py-2.5 px-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyLogbook" class="divide-y divide-slate-800">
+                                <tr>
+                                    <td colspan="5" class="py-8 text-center text-slate-500">
+                                        No hay asignaciones registradas en esta sesión.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
     </div>
 
+    <!-- Script principal de la aplicación -->
     <script>
-        let saldoActual = 5.00;
-        let miNumeroAsignado = "+58 500-0001";
-        let poolNumeros = ["+58 500-0002", "+58 500-0003", "+58 500-0004"];
-        let solicitudesRecarga = [];
-        let numeroMarcado = "+58 500-";
+        // ESTADO GLOBAL DE LA APLICACIÓN
+        let clientes = [];
+        let promotores = [
+            { id: 1, nombre: "Carlos Pérez", asignados: 0 },
+            { id: 2, nombre: "María Rodriguez", asignados: 0 },
+            { id: 3, nombre: "Juan Gómez", asignados: 0 }
+        ];
+        let historialLog = [];
+        let modoAsignacion = 'cantidad'; // 'cantidad' o 'rango'
 
-        let localStream = null;
-        let peerConnection = null;
-        const servers = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
-
+        // Inicialización
         window.onload = function() {
-            document.getElementById('mi-numero-display').innerText = miNumeroAsignado;
-            renderizarAdmin();
-            
-            navigator.mediaDevices.getUserMedia({ audio: true, video: false })
-                .then(stream => { localStream = stream; })
-                .catch(err => { console.log("Permiso de micrófono en espera: ", err); });
+            lucide.createIcons();
+            actualizarPromotoresUI();
+            actualizarEstadisticas();
         };
 
-        function cambiarSeccion(seccion) {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.section-view').forEach(s => s.classList.remove('active'));
+        // NOTIFICACIONES TOAST
+        function mostrarToast(mensaje, tipo = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            let colorBg = 'bg-slate-800 border-slate-700 text-slate-200';
+            let icon = 'info';
 
-            if(seccion === 'perfil') {
-                document.getElementById('seccion-perfil').classList.add('active');
-                document.getElementById('tab-1').classList.add('active');
-            } else if(seccion === 'billetera') {
-                document.getElementById('seccion-billetera').classList.add('active');
-                document.getElementById('tab-2').classList.add('active');
-            } else if(seccion === 'paquetes') {
-                document.getElementById('seccion-paquetes').classList.add('active');
-                document.getElementById('tab-3').classList.add('active');
-            } else if(seccion === 'llamadas') {
-                document.getElementById('seccion-llamadas').classList.add('active');
-                document.getElementById('tab-4').classList.add('active');
-            } else if(seccion === 'admin') {
-                document.getElementById('seccion-admin').classList.add('active');
-                document.getElementById('tab-5').classList.add('active');
-                renderizarAdmin();
+            if (tipo === 'exito') {
+                colorBg = 'bg-emerald-950 border-emerald-700 text-emerald-200';
+                icon = 'check-circle';
+            } else if (tipo === 'error') {
+                colorBg = 'bg-red-950 border-red-700 text-red-200';
+                icon = 'alert-triangle';
+            } else if (tipo === 'advertencia') {
+                colorBg = 'bg-amber-950 border-amber-700 text-amber-200';
+                icon = 'alert-circle';
+            }
+
+            toast.className = `p-3.5 rounded-xl border shadow-xl flex items-center gap-2.5 text-xs font-semibold pointer-events-auto transition-all transform translate-y-2 opacity-0 ${colorBg}`;
+            toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i> <span>${mensaje}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // CAMBIAR MODO DE ASIGNACION (Cantidad vs Rango)
+        function setModoAsignacion(modo) {
+            modoAsignacion = modo;
+            const btnCant = document.getElementById('btnModoCantidad');
+            const btnRang = document.getElementById('btnModoRango');
+            const fieldCant = document.getElementById('campoModoCantidad');
+            const fieldRang = document.getElementById('campoModoRango');
+
+            if (modo === 'cantidad') {
+                btnCant.className = 'py-2 text-xs font-semibold rounded-lg transition bg-emerald-600 text-white shadow';
+                btnRang.className = 'py-2 text-xs font-semibold rounded-lg transition text-slate-400 hover:text-white';
+                fieldCant.classList.remove('hidden');
+                fieldRang.classList.add('hidden');
+            } else {
+                btnRang.className = 'py-2 text-xs font-semibold rounded-lg transition bg-emerald-600 text-white shadow';
+                btnCant.className = 'py-2 text-xs font-semibold rounded-lg transition text-slate-400 hover:text-white';
+                fieldRang.classList.remove('hidden');
+                fieldCant.classList.add('hidden');
             }
         }
 
-        function guardarPerfil() {
-            let nombre = document.getElementById('nombre-usuario').value;
-            alert(`¡Perfil actualizado con éxito para: ${nombre}!`);
+        // CARGA DE ARCHIVO REAL (XLSX / CSV / TXT)
+        function cargarArchivo(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('txtNombreArchivo').innerText = file.name;
+            document.getElementById('badgeFuente').innerText = "Archivo Cargado";
+            document.getElementById('badgeFuente').className = "text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800";
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const sheet = workbook.Sheets[sheetName];
+                    const json = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+                    if (json.length === 0) {
+                        mostrarToast("El archivo está vacío o no contiene filas de datos.", "error");
+                        return;
+                    }
+
+                    // Mapeo flexible de columnas
+                    clientes = json.map((row, idx) => {
+                        const keys = Object.keys(row);
+                        const findKey = (terms) => keys.find(k => terms.some(t => k.toLowerCase().includes(t))) || null;
+
+                        const kNombre = findKey(['nombre', 'cliente', 'fullname', 'name', 'razon']);
+                        const kTel = findKey(['telefono', 'tel', 'phone', 'celular', 'movil']);
+                        const kCorreo = findKey(['correo', 'email', 'mail']);
+                        const kCiudad = findKey(['ciudad', 'city', 'region', 'direccion']);
+
+                        return {
+                            fila: idx + 1,
+                            nombre: kNombre ? row[kNombre] : (row[keys[0]] || `Cliente #${idx + 1}`),
+                            telefono: kTel ? row[kTel] : (row[keys[1]] || 'N/A'),
+                            correo: kCorreo ? row[kCorreo] : 'N/A',
+                            ciudad: kCiudad ? row[kCiudad] : 'N/A',
+                            estado: 'Pendiente',
+                            promotorId: null,
+                            promotorNombre: null,
+                            datosOriginales: row
+                        };
+                    });
+
+                    // Resetear contadores de promotores e historial
+                    promotores.forEach(p => p.asignados = 0);
+                    historialLog = [];
+
+                    actualizarTablaClientes();
+                    actualizarPromotoresUI();
+                    actualizarEstadisticas();
+                    actualizarLogbookUI();
+
+                    mostrarToast(`¡Éxito! Se cargaron ${clientes.length} clientes del archivo.`, "exito");
+                } catch (err) {
+                    mostrarToast("Ocurrió un error al procesar el archivo Excel/CSV.", "error");
+                    console.error(err);
+                }
+            };
+            reader.readAsArrayBuffer(file);
         }
 
-        function enviarReportePago() {
-            let monto = parseFloat(document.getElementById('monto-pago').value);
-            let ref = document.getElementById('ref-pago').value;
-            if(!monto || !ref) { alert("Por favor completa el monto y la referencia."); return; }
+        // GENERAR DATOS DEMO DE 12,000 CLIENTES
+        function cargarDatosDemo() {
+            document.getElementById('txtNombreArchivo').innerText = "Base_12000_Clientes_Demo.xlsx";
+            document.getElementById('badgeFuente').innerText = "Demo 12K";
+            document.getElementById('badgeFuente').className = "text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-blue-950 text-blue-400 border border-blue-800";
 
-            solicitudesRecarga.push({ id: Date.now(), monto: monto, ref: ref, numero: miNumeroAsignado });
-            alert("¡Reporte enviado al operador con éxito!");
-            document.getElementById('monto-pago').value = '';
-            document.getElementById('ref-pago').value = '';
-            renderizarAdmin();
+            const nombres = ["Carlos", "Ana", "Luis", "Elena", "Pedro", "Sofía", "Jorge", "Laura", "Diego", "Carmen"];
+            const apellidos = ["García", "Rodríguez", "López", "Martínez", "González", "Pérez", "Sánchez", "Romero"];
+            const ciudades = ["Caracas", "Maracaibo", "Valencia", "Barquisimeto", "Mérida", "Maracay", "San Cristóbal"];
+
+            clientes = [];
+            for (let i = 1; i <= 12000; i++) {
+                const nom = nombres[Math.floor(Math.random() * nombres.length)];
+                const ape = apellidos[Math.floor(Math.random() * apellidos.length)];
+                const ciu = ciudades[Math.floor(Math.random() * ciudades.length)];
+                
+                clientes.push({
+                    fila: i,
+                    nombre: `${nom} ${ape}`,
+                    telefono: `0414-${Math.floor(1000000 + Math.random() * 9000000)}`,
+                    correo: `${nom.toLowerCase()}.${ape.toLowerCase()}${i}@empresa.com`,
+                    ciudad: ciu,
+                    estado: 'Pendiente',
+                    promotorId: null,
+                    promotorNombre: null,
+                    datosOriginales: { ID: i, Nombre: `${nom} ${ape}`, Ciudad: ciu }
+                });
+            }
+
+            promotores.forEach(p => p.asignados = 0);
+            historialLog = [];
+
+            actualizarTablaClientes();
+            actualizarPromotoresUI();
+            actualizarEstadisticas();
+            actualizarLogbookUI();
+
+            mostrarToast("¡Se han generado 12,000 clientes de prueba exitosamente!", "exito");
         }
 
-        function comprarPaquete(costo, nombrePaquete) {
-            if(saldoActual < costo) {
-                alert("Saldo insuficiente en tu billetera. Por favor reporta una recarga.");
-                cambiarSeccion('billetera');
+        // PROMOTORES: AGREGAR Y ELIMINAR
+        function agregarPromotor() {
+            const input = document.getElementById('inputNombrePromotor');
+            const nombre = input.value.trim();
+            if (!nombre) {
+                mostrarToast("Ingresa el nombre del promotor.", "advertencia");
                 return;
             }
-            saldoActual -= costo;
-            document.getElementById('saldo-usuario').innerText = `$${saldoActual.toFixed(2)}`;
-            alert(`¡Has adquirido exitosamente el paquete: ${nombrePaquete}!`);
-        }
 
-        function marcarDigito(digito) {
-            if(numeroMarcado.length < 18) {
-                numeroMarcado += digito;
-                document.getElementById('pantalla-marcador').innerText = numeroMarcado;
-            }
-        }
-
-        function borrarDigito() {
-            if(numeroMarcado.length > 9) {
-                numeroMarcado = numeroMarcado.slice(0, -1);
-                document.getElementById('pantalla-marcador').innerText = numeroMarcado;
-            }
-        }
-
-        async function iniciarLlamadaReal() {
-            if(numeroMarcado.length <= 9) { alert("Marca un número de destino válido."); return; }
-            if(saldoActual < 0.10) { alert("Saldo insuficiente. Por favor recarga."); return; }
-
-            let estado = document.getElementById('estado-llamada');
-            let btnLlamar = document.getElementById('btn-llamar');
-            let btnColgar = document.getElementById('btn-colgar');
-
-            estado.innerHTML = `🔄 Conectando con ${numeroMarcado}...`;
-            btnLlamar.style.display = 'none';
-
-            try {
-                if(!localStream) {
-                    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-                }
-
-                peerConnection = new RTCPeerConnection(servers);
-                localStream.getTracks().forEach(track => { peerConnection.addTrack(track, localStream); });
-
-                peerConnection.ontrack = (event) => {
-                    document.getElementById('remote-audio').srcObject = event.streams[0];
-                };
-
-                let offer = await peerConnection.createOffer();
-                await peerConnection.setLocalDescription(offer);
-
-                setTimeout(() => {
-                    estado.innerHTML = `🔊 Llamada activa con ${numeroMarcado} (-$0.10)`;
-                    saldoActual -= 0.10;
-                    document.getElementById('saldo-usuario').innerText = `$${saldoActual.toFixed(2)}`;
-                    btnColgar.style.display = 'block';
-                }, 1500);
-
-            } catch (error) {
-                console.error("Error de audio:", error);
-                estado.innerHTML = "❌ Error de conexión de micrófono.";
-                btnLlamar.style.display = 'block';
-            }
-        }
-
-        function colgarLlamadaReal() {
-            if(peerConnection) {
-                peerConnection.close();
-                peerConnection = null;
-            }
-            document.getElementById('estado-llamada').innerHTML = "🟢 Línea lista";
-            document.getElementById('btn-colgar').style.display = 'none';
-            document.getElementById('btn-llamar').style.display = 'block';
-            numeroMarcado = "+58 500-";
-            document.getElementById('pantalla-marcador').innerText = numeroMarcado;
-        }
-
-        function agregarNumeroAlPool() {
-            let nuevoNum = document.getElementById('nuevo-num-pool').value;
-            if(!nuevoNum) { alert("Ingresa un número válido."); return; }
-            poolNumeros.push(nuevoNum);
-            document.getElementById('nuevo-num-pool').value = '';
-            renderizarAdmin();
-            alert("¡Número agregado al pool con éxito!");
-        }
-
-        function renderizarAdmin() {
-            let contenedorPool = document.getElementById('lista-pool-numeros');
-            let htmlPool = "";
-            poolNumeros.forEach(num => {
-                htmlPool += `<div class="history-item"><span>📱 ${num}</span><span style="color:var(--accent-green);">Libre</span></div>`;
+            const nuevoId = promotores.length > 0 ? Math.max(...promotores.map(p => p.id)) + 1 : 1;
+            promotores.push({
+                id: nuevoId,
+                nombre: nombre,
+                asignados: 0
             });
-            contenedorPool.innerHTML = htmlPool || "<div style='color:var(--text-muted); font-size:0.8rem;'>No hay números libres.</div>";
 
-            let contenedorSol = document.getElementById('lista-solicitudes-admin');
-            let htmlSol = "";
-            solicitudesRecarga.forEach((sol, index) => {
-                htmlSol += `
-                    <div class="history-item" style="flex-direction:column; align-items:flex-start; gap:6px;">
-                        <div><strong>Línea:</strong> ${sol.numero}</div>
-                        <div><strong>Monto:</strong> $${sol.monto} | <strong>Ref:</strong> ${sol.ref}</div>
-                        <button class="btn" style="background:var(--accent-green); padding:6px; font-size:0.8rem;" onclick="aprobarRecarga(${index})">✅ Aprobar Saldo</button>
+            input.value = '';
+            actualizarPromotoresUI();
+            actualizarEstadisticas();
+            mostrarToast(`Promotor "${nombre}" agregado.`, "exito");
+        }
+
+        function eliminarPromotor(id) {
+            const p = promotores.find(x => x.id === id);
+            if (!p) return;
+
+            // Desasignar clientes que pertenecían a este promotor
+            clientes.forEach(c => {
+                if (c.promotorId === id) {
+                    c.estado = 'Pendiente';
+                    c.promotorId = null;
+                    c.promotorNombre = null;
+                }
+            });
+
+            promotores = promotores.filter(x => x.id !== id);
+
+            actualizarTablaClientes();
+            actualizarPromotoresUI();
+            actualizarEstadisticas();
+            mostrarToast(`Promotor "${p.nombre}" eliminado. Sus clientes volvieron a Pendientes.`, "info");
+        }
+
+        function actualizarPromotoresUI() {
+            const contenedor = document.getElementById('contenedorListaPromotores');
+            const select = document.getElementById('selectPromotorDestino');
+
+            contenedor.innerHTML = '';
+            select.innerHTML = '<option value="">-- Elige un promotor --</option>';
+
+            if (promotores.length === 0) {
+                contenedor.innerHTML = `<p class="text-xs text-slate-500 text-center py-2">No hay promotores registrados.</p>`;
+                return;
+            }
+
+            promotores.forEach(p => {
+                // Fila en el contenedor
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between bg-slate-900/80 border border-slate-800 p-2.5 rounded-xl text-xs";
+                item.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 font-bold flex items-center justify-center border border-emerald-500/20">
+                            ${p.nombre.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                            <span class="font-semibold text-slate-200 block">${p.nombre}</span>
+                            <span class="text-[11px] text-slate-400">${p.asignados} clientes asignados</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="exportarClientesPromotor(${p.id})" title="Exportar asignados" class="p-1.5 bg-slate-800 hover:bg-emerald-600/30 hover:text-emerald-300 text-slate-400 rounded-lg transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="eliminarPromotor(${p.id})" title="Eliminar promotor" class="p-1.5 bg-slate-800 hover:bg-red-600/30 hover:text-red-300 text-slate-400 rounded-lg transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
                     </div>
                 `;
+                contenedor.appendChild(item);
+
+                // Opción en el select
+                const option = document.createElement('option');
+                option.value = p.id;
+                option.textContent = `${p.nombre} (${p.asignados} asignados)`;
+                select.appendChild(option);
             });
-            contenedorSol.innerHTML = htmlSol || "<div style='color:var(--text-muted); font-size:0.8rem; text-align:center;'>No hay solicitudes pendientes.</div>";
+
+            lucide.createIcons();
         }
 
-        function aprobarRecarga(index) {
-            let sol = solicitudesRecarga[index];
-            saldoActual += sol.monto;
-            document.getElementById('saldo-usuario').innerText = `$${saldoActual.toFixed(2)}`;
-            alert(`¡Recarga aprobada para la línea ${sol.numero}!`);
-            solicitudesRecarga.splice(index, 1);
-            renderizarAdmin();
+        // EJECUTAR LA ASIGNACION DE CLIENTES
+        function ejecutarAsignacion() {
+            if (clientes.length === 0) {
+                mostrarToast("Carga primero una lista de clientes.", "advertencia");
+                return;
+            }
+
+            const selectPromotor = document.getElementById('selectPromotorDestino');
+            const promotorId = parseInt(selectPromotor.value);
+            if (!promotorId) {
+                mostrarToast("Debes seleccionar un promotor destino.", "advertencia");
+                return;
+            }
+
+            const promotor = promotores.find(p => p.id === promotorId);
+            let clientesAfectados = [];
+            let rangoTexto = "";
+
+            if (modoAsignacion === 'cantidad') {
+                const cantidad = parseInt(document.getElementById('inputCantidadAsignar').value) || 0;
+                if (cantidad <= 0) {
+                    mostrarToast("Ingresa una cantidad válida a asignar.", "advertencia");
+                    return;
+                }
+
+                // Filtrar los primeros N pendientes
+                let contador = 0;
+                for (let c of clientes) {
+                    if (c.estado === 'Pendiente') {
+                        clientesAfectados.push(c);
+                        contador++;
+                        if (contador >= cantidad) break;
+                    }
+                }
+
+                if (clientesAfectados.length === 0) {
+                    mostrarToast("No hay clientes pendientes disponibles para asignar.", "advertencia");
+                    return;
+                }
+
+                const primeraFila = clientesAfectados[0].fila;
+                const ultimaFila = clientesAfectados[clientesAfectados.length - 1].fila;
+                rangoTexto = `Fila ${primeraFila} a ${ultimaFila}`;
+
+            } else { // Modo Rango de Filas
+                const desde = parseInt(document.getElementById('inputFilaDesde').value) || 0;
+                const hasta = parseInt(document.getElementById('inputFilaHasta').value) || 0;
+
+                if (desde <= 0 || hasta < desde) {
+                    mostrarToast("El rango de filas ingresado no es válido.", "advertencia");
+                    return;
+                }
+
+                clientesAfectados = clientes.filter(c => c.fila >= desde && c.fila <= hasta);
+
+                if (clientesAfectados.length === 0) {
+                    mostrarToast(`No existen clientes en el rango de filas ${desde} a ${hasta}.`, "advertencia");
+                    return;
+                }
+
+                rangoTexto = `Fila ${desde} a ${hasta}`;
+            }
+
+            // Aplicar cambio de estado
+            clientesAfectados.forEach(c => {
+                c.estado = 'Asignado';
+                c.promotorId = promotor.id;
+                c.promotorNombre = promotor.nombre;
+            });
+
+            // Actualizar conteo de promotor
+            promotor.asignados = clientes.filter(c => c.promotorId === promotor.id).length;
+
+            // Guardar lista exacta de IDs o Filas asignadas en este lote específico para su exportación posterior
+            const filasLote = clientesAfectados.map(c => c.fila);
+
+            // Registrar en Logbook
+            const ahora = new Date();
+            const fechaHora = ahora.toLocaleDateString() + " " + ahora.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            historialLog.unshift({
+                id: Date.now(),
+                fechaHora: fechaHora,
+                promotorNombre: promotor.nombre,
+                promotorId: promotor.id,
+                rangoTexto: rangoTexto,
+                cantidad: clientesAfectados.length,
+                filasLote: filasLote
+            });
+
+            actualizarTablaClientes();
+            actualizarPromotoresUI();
+            actualizarEstadisticas();
+            actualizarLogbookUI();
+
+            mostrarToast(`¡${clientesAfectados.length} clientes asignados exitosamente a ${promotor.nombre}!`, "exito");
+        }
+
+        // EXPORTAR CLIENTES ESPECÍFICOS DE UN LOTE DEL HISTORIAL
+        function exportarLoteHistorial(logId) {
+            const itemLog = historialLog.find(l => l.id === logId);
+            if (!itemLog) return;
+
+            // Filtrar exactamente los clientes pertenecientes a las filas guardadas de este lote
+            const clientesLote = clientes.filter(c => itemLog.filasLote.includes(c.fila));
+
+            if (clientesLote.length === 0) {
+                mostrarToast("No se encontraron registros activos para este lote.", "advertencia");
+                return;
+            }
+
+            const dataToExport = clientesLote.map(c => ({
+                Fila_Original: c.fila,
+                Promotor_Asignado: itemLog.promotorNombre,
+                Rango_Asignacion: itemLog.rangoTexto,
+                Nombre_Cliente: c.nombre,
+                Telefono: c.telefono,
+                Correo: c.correo,
+                Ciudad: c.ciudad,
+                ...c.datosOriginales
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(dataToExport);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Clientes_Asignados");
+
+            const nombreLote = `Asignacion_${itemLog.promotorNombre.replace(/\s+/g, '_')}_${itemLog.rangoTexto.replace(/\s+/g, '_')}.xlsx`;
+            XLSX.writeFile(wb, nombreLote);
+
+            mostrarToast(`¡Lote de ${itemLog.promotorNombre} exportado en Excel con éxito!`, "exito");
+        }
+
+        // DESHACER LOTE DE HISTORIAL LOGBOOK
+        function deshacerLote(logId) {
+            const itemLog = historialLog.find(l => l.id === logId);
+            if (!itemLog) return;
+
+            // Revertir estado únicamente de las filas pertenecientes a este lote
+            clientes.forEach(c => {
+                if (itemLog.filasLote.includes(c.fila) && c.promotorId === itemLog.promotorId) {
+                    c.estado = 'Pendiente';
+                    c.promotorId = null;
+                    c.promotorNombre = null;
+                }
+            });
+
+            // Recalcular asignados de promotores
+            promotores.forEach(p => {
+                p.asignados = clientes.filter(c => c.promotorId === p.id).length;
+            });
+
+            historialLog = historialLog.filter(l => l.id !== logId);
+
+            actualizarTablaClientes();
+            actualizarPromotoresUI();
+            actualizarEstadisticas();
+            actualizarLogbookUI();
+
+            mostrarToast(`Lote deshecho. Clientes revertidos a Pendientes.`, "info");
+        }
+
+        // TABLA Y VISOR DE CLIENTES CON FILTRO Y SCROLL
+        function actualizarTablaClientes() {
+            filtrarTablaClientes();
+        }
+
+        function filtrarTablaClientes() {
+            const tbody = document.getElementById('tbodyClientes');
+            const textoBusqueda = document.getElementById('inputBuscarCliente').value.toLowerCase();
+            const filtroEstado = document.getElementById('selectFiltroEstado').value;
+
+            tbody.innerHTML = '';
+
+            let filtrados = clientes.filter(c => {
+                const coincideTexto = c.nombre.toLowerCase().includes(textoBusqueda) || 
+                                     c.telefono.includes(textoBusqueda) || 
+                                     c.ciudad.toLowerCase().includes(textoBusqueda) ||
+                                     c.fila.toString().includes(textoBusqueda);
+
+                let coincideEstado = true;
+                if (filtroEstado === 'pendiente') coincideEstado = c.estado === 'Pendiente';
+                if (filtroEstado === 'asignado') coincideEstado = c.estado === 'Asignado';
+
+                return coincideTexto && coincideEstado;
+            });
+
+            document.getElementById('lblPaginacionInfo').innerText = `Mostrando ${filtrados.length} de ${clientes.length} clientes`;
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-slate-500">
+                            No se encontraron clientes que coincidan con la búsqueda.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            // Para asegurar rendimiento fluido con miles de registros en la UI,
+            // renderizamos hasta los primeros 500 del filtro actual en el DOM con virtualización básica
+            const limiteRender = Math.min(filtrados.length, 500);
+
+            for (let i = 0; i < limiteRender; i++) {
+                const c = filtrados[i];
+                const tr = document.createElement('tr');
+                
+                const esAsignado = c.estado === 'Asignado';
+                tr.className = esAsignado 
+                    ? "bg-emerald-950/20 hover:bg-emerald-950/30 transition-colors text-emerald-100" 
+                    : "hover:bg-slate-800/40 transition-colors text-slate-300";
+
+                const badgeEstado = esAsignado 
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                         <i data-lucide="user-check" class="w-3 h-3"></i> ${c.promotorNombre}
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                         <i data-lucide="clock" class="w-3 h-3"></i> Pendiente
+                       </span>`;
+
+                tr.innerHTML = `
+                    <td class="py-2 px-3 text-center font-mono text-[11px] text-slate-500">${c.fila}</td>
+                    <td class="py-2 px-3 font-medium">${c.nombre}</td>
+                    <td class="py-2 px-3 font-mono text-[11px] text-slate-400">${c.telefono}</td>
+                    <td class="py-2 px-3 text-slate-400">${c.correo} / <span class="text-slate-300">${c.ciudad}</span></td>
+                    <td class="py-2 px-3 text-center">${badgeEstado}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            if (filtrados.length > 500) {
+                const trExtra = document.createElement('tr');
+                trExtra.innerHTML = `<td colspan="5" class="py-2 text-center text-slate-500 italic text-[11px]">Y ${filtrados.length - 500} registros más... (Usa el buscador para afinar)</td>`;
+                tbody.appendChild(trExtra);
+            }
+
+            lucide.createIcons();
+        }
+
+        // LOGBOOK HISTORIAL
+        function actualizarLogbookUI() {
+            const tbody = document.getElementById('tbodyLogbook');
+            const cntBadge = document.getElementById('cntRegistrosLog');
+            tbody.innerHTML = '';
+
+            cntBadge.innerText = `${historialLog.length} Lotes`;
+
+            if (historialLog.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-slate-500">
+                            No hay asignaciones registradas en esta sesión.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            historialLog.forEach(log => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-800/40 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 font-mono text-[11px] text-slate-400">${log.fechaHora}</td>
+                    <td class="py-2.5 px-3 font-semibold text-white">${log.promotorNombre}</td>
+                    <td class="py-2.5 px-3 text-center font-mono text-emerald-400 font-semibold">${log.rangoTexto}</td>
+                    <td class="py-2.5 px-3 text-center font-bold text-white">${log.cantidad} Clientes</td>
+                    <td class="py-2.5 px-3 text-right">
+                        <div class="flex items-center justify-end gap-2">
+                            <button onclick="exportarLoteHistorial(${log.id})" title="Exportar archivo Excel de este lote" 
+                                class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 font-semibold px-2.5 py-1 rounded-lg transition-all text-[11px] flex items-center gap-1">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar
+                            </button>
+                            <button onclick="deshacerLote(${log.id})" title="Revertir este lote" 
+                                class="text-slate-400 hover:text-red-400 p-1 hover:bg-slate-800 rounded transition">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+        }
+
+        // ACTUALIZACION DE ESTADISTICAS Y KPIS
+        function actualizarEstadisticas() {
+            const total = clientes.length;
+            const asignados = clientes.filter(c => c.estado === 'Asignado').length;
+            const pendientes = total - asignados;
+
+            document.getElementById('statTotal').innerText = total.toLocaleString();
+            document.getElementById('statPendientes').innerText = pendientes.toLocaleString();
+            document.getElementById('statAsignados').innerText = asignados.toLocaleString();
+            document.getElementById('statPromotores').innerText = promotores.length;
+        }
+
+        // EXPORTAR A EXCEL (General o por Promotor)
+        function exportarReporteGlobal() {
+            if (clientes.length === 0) {
+                mostrarToast("No hay datos para exportar.", "advertencia");
+                return;
+            }
+
+            const dataToExport = clientes.map(c => ({
+                Fila: c.fila,
+                Estado: c.estado,
+                Promotor_Asignado: c.promotorNombre || 'N/A',
+                Nombre_Cliente: c.nombre,
+                Telefono: c.telefono,
+                Correo: c.correo,
+                Ciudad: c.ciudad
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(dataToExport);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Reporte Global");
+
+            XLSX.writeFile(wb, `Reporte_Global_Cartera_${new Date().toISOString().slice(0,10)}.xlsx`);
+            mostrarToast("Reporte general exportado correctamente.", "exito");
+        }
+
+        function exportarClientesPromotor(promotorId) {
+            const promotor = promotores.find(p => p.id === promotorId);
+            if (!promotor) return;
+
+            const asignadosPromotor = clientes.filter(c => c.promotorId === promotorId);
+
+            if (asignadosPromotor.length === 0) {
+                mostrarToast(`El promotor ${promotor.nombre} no tiene clientes asignados.`, "advertencia");
+                return;
+            }
+
+            const dataToExport = asignadosPromotor.map(c => ({
+                Fila_Original: c.fila,
+                Promotor: promotor.nombre,
+                Nombre_Cliente: c.nombre,
+                Telefono: c.telefono,
+                Correo: c.correo,
+                Ciudad: c.ciudad,
+                ...c.datosOriginales
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(dataToExport);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, promotor.nombre.substring(0, 30));
+
+            XLSX.writeFile(wb, `Cartera_${promotor.nombre.replace(/\s+/g, '_')}.xlsx`);
+            mostrarToast(`Cartera de ${promotor.nombre} exportada.`, "exito");
         }
     </script>
 </body>
