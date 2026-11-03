@@ -27,7 +27,6 @@
         }
     </script>
     <style>
-        /* Personalización de la barra de desplazamiento (Scrollbar) */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -46,6 +45,38 @@
     </style>
 </head>
 <body class="bg-darkBg text-slate-100 min-h-screen font-sans antialiased pb-12">
+
+    <!-- MODAL DE LOGIN (Se muestra si no ha iniciado sesión) -->
+    <div id="modalLogin" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-cardBg border border-slate-700/80 rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="lock" class="w-7 h-7"></i>
+                </div>
+                <h2 class="text-xl font-bold text-white">Acceso al Sistema</h2>
+                <p class="text-xs text-slate-400">Ingrese sus credenciales de supervisor o administrador para continuar.</p>
+            </div>
+
+            <form onsubmit="iniciarSesion(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Usuario:</label>
+                    <input type="text" id="loginUsuario" placeholder="Ej. admin" required
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Contraseña:</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" required
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 transition">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2 text-sm">
+                    <i data-lucide="log-in" class="w-4 h-4"></i> Ingresar al Sistema
+                </button>
+            </form>
+            <div class="bg-slate-900/60 border border-slate-800 p-3 rounded-xl text-center">
+                <p class="text-[11px] text-slate-400">Credenciales por defecto: <span class="text-emerald-400 font-mono font-semibold">admin</span> / <span class="text-emerald-400 font-mono font-semibold">1234</span></p>
+            </div>
+        </div>
+    </div>
 
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -66,12 +97,18 @@
                 </div>
             </div>
             
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 flex-wrap justify-end">
+                <div id="badgeUsuarioLogueado" class="text-xs bg-slate-900 text-slate-300 border border-slate-700 px-3 py-2 rounded-xl flex items-center gap-1.5 font-medium">
+                    <i data-lucide="user" class="w-4 h-4 text-emerald-400"></i> <span id="lblUserSession">Admin</span>
+                </div>
                 <button onclick="cargarDatosDemo()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 px-3 py-2 rounded-xl transition flex items-center gap-1.5 font-medium">
                     <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> Cargar 12,000 Demo
                 </button>
                 <button onclick="exportarReporteGlobal()" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-xl shadow-lg shadow-emerald-900/30 transition flex items-center gap-1.5">
                     <i data-lucide="download" class="w-4 h-4"></i> Exportar General (.xlsx)
+                </button>
+                <button onclick="cerrarSesion()" class="text-xs bg-red-950/60 hover:bg-red-900 text-red-300 border border-red-800/60 px-3 py-2 rounded-xl transition flex items-center gap-1.5 font-medium" title="Cerrar Sesión">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Salir
                 </button>
             </div>
         </header>
@@ -284,14 +321,17 @@
                     </div>
                 </div>
 
-                <!-- Card: Historial y Logbook de Asignaciones -->
+                <!-- Card: Historial y Logbook de Asignaciones (Permanente) -->
                 <div class="bg-cardBg border border-slate-700/60 rounded-2xl p-5 shadow-xl space-y-3">
                     <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
                         <div class="flex items-center gap-2">
                             <i data-lucide="history" class="w-5 h-5 text-emerald-400"></i>
                             <h2 class="text-base font-bold text-white">Historial de Registros de Asignación (Logbook)</h2>
                         </div>
-                        <span id="cntRegistrosLog" class="text-xs bg-slate-800 text-slate-300 font-semibold px-2.5 py-1 rounded-lg border border-slate-700">0 Lotes</span>
+                        <div class="flex items-center gap-2">
+                            <span id="cntRegistrosLog" class="text-xs bg-slate-800 text-slate-300 font-semibold px-2.5 py-1 rounded-lg border border-slate-700">0 Lotes</span>
+                            <button onclick="limpiarHistorialPermanente()" title="Limpiar historial registrado" class="text-xs bg-red-950/40 hover:bg-red-900 text-red-300 border border-red-800 px-2 py-1 rounded-lg transition">Limpiar</button>
+                        </div>
                     </div>
 
                     <div class="overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-900/60 max-h-64 overflow-y-auto">
@@ -299,16 +339,16 @@
                             <thead class="sticky top-0 bg-slate-900 border-b border-slate-700 text-slate-400 uppercase font-semibold">
                                 <tr>
                                     <th class="py-2.5 px-3">Fecha / Hora</th>
+                                    <th class="py-2.5 px-3">Usuario</th>
                                     <th class="py-2.5 px-3">Promotor</th>
-                                    <th class="py-2.5 px-3 text-center">Rango de Filas</th>
-                                    <th class="py-2.5 px-3 text-center">Cantidad</th>
+                                    <th class="py-2.5 px-3 text-center">Rango / Cantidad</th>
                                     <th class="py-2.5 px-3 text-right">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody id="tbodyLogbook" class="divide-y divide-slate-800">
                                 <tr>
                                     <td colspan="5" class="py-8 text-center text-slate-500">
-                                        No hay asignaciones registradas en esta sesión.
+                                        No hay asignaciones registradas.
                                     </td>
                                 </tr>
                             </tbody>
@@ -322,7 +362,7 @@
 
     </div>
 
-    <!-- Script principal de la aplicación -->
+    <!-- Script principal de la aplicación con persistencia total y control de accesos -->
     <script>
         // ESTADO GLOBAL DE LA APLICACIÓN
         let clientes = [];
@@ -332,14 +372,115 @@
             { id: 3, nombre: "Juan Gómez", asignados: 0 }
         ];
         let historialLog = [];
-        let modoAsignacion = 'cantidad'; // 'cantidad' o 'rango'
+        let modoAsignacion = 'cantidad';
+        let usuarioActual = null;
+
+        // Credenciales permitidas (puedes ajustarlas o extenderlas)
+        const usuariosValidos = {
+            "admin": "1234",
+            "supervisor": "abcd",
+            "operador": "2026"
+        };
 
         // Inicialización
         window.onload = function() {
+            verificarSesion();
+            cargarDatosGuardados();
             lucide.createIcons();
             actualizarPromotoresUI();
             actualizarEstadisticas();
+            actualizarTablaClientes();
+            actualizarLogbookUI();
         };
+
+        // CONTROL DE SESIÓN
+        function verificarSesion() {
+            const sesion = localStorage.getItem('usuario_activo_cartera');
+            const modal = document.getElementById('modalLogin');
+            if (sesion) {
+                usuarioActual = sesion;
+                document.getElementById('lblUserSession').innerText = sesion;
+                modal.classList.add('hidden');
+            } else {
+                modal.classList.remove('hidden');
+            }
+        }
+
+        function iniciarSesion(event) {
+            event.preventDefault();
+            const user = document.getElementById('loginUsuario').value.trim();
+            const pass = document.getElementById('loginPassword').value.trim();
+
+            if (usuariosValidos[user] && usuariosValidos[user] === pass) {
+                localStorage.setItem('usuario_activo_cartera', user);
+                usuarioActual = user;
+                document.getElementById('lblUserSession').innerText = user;
+                document.getElementById('modalLogin').classList.add('hidden');
+                registrarMovimientoSistema("Inicio de sesión exitoso al sistema.");
+                mostrarToast(`¡Bienvenido, ${user}!`, "exito");
+            } else {
+                mostrarToast("Usuario o contraseña incorrectos.", "error");
+            }
+        }
+
+        function cerrarSesion() {
+            registrarMovimientoSistema("Cierre de sesión.");
+            localStorage.removeItem('usuario_activo_cartera');
+            window.location.reload();
+        }
+
+        // PERSISTENCIA DE DATOS EN LOCALSTORAGE (Para que todo quede siempre registrado)
+        function guardarDatosSistema() {
+            const estadoApp = {
+                clientes: clientes,
+                promotores: promotores,
+                historialLog: historialLog,
+                nombreArchivo: document.getElementById('txtNombreArchivo').innerText,
+                fuenteBadge: document.getElementById('badgeFuente').innerText,
+                claseBadge: document.getElementById('badgeFuente').className
+            };
+            localStorage.setItem('cartera_sistema_completo', JSON.stringify(estadoApp));
+        }
+
+        function cargarDatosGuardados() {
+            const guardado = localStorage.getItem('cartera_sistema_completo');
+            if (guardado) {
+                try {
+                    const parsed = JSON.parse(guardado);
+                    clientes = parsed.clientes || [];
+                    promotores = parsed.promotores || promotores;
+                    historialLog = parsed.historialLog || [];
+                    if (parsed.nombreArchivo) {
+                        document.getElementById('txtNombreArchivo').innerText = parsed.nombreArchivo;
+                        document.getElementById('badgeFuente').innerText = parsed.fuenteBadge || "Cargado";
+                        document.getElementById('badgeFuente').className = parsed.claseBadge || "";
+                    }
+                } catch(e) {
+                    console.error("Error al restaurar datos locales", e);
+                }
+            }
+        }
+
+        // REGISTRO DE MOVIMIENTOS AUTOMÁTICO EN EL LOGBOOK
+        function registrarMovimientoSistema(descripcionDetallada, promotorAsignadoTxt = "Sistema", rangoTxt = "N/A", cantidadNum = 0, filasLotesArr = []) {
+            const ahora = new Date();
+            const fechaHora = ahora.toLocaleDateString() + " " + ahora.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const nuevoLog = {
+                id: Date.now() + Math.random(),
+                fechaHora: fechaHora,
+                usuario: usuarioActual || "admin",
+                promotorNombre: promotorAsignadoTxt,
+                rangoTexto: rangoTxt,
+                cantidad: cantidadNum,
+                descripcion: descripcionDetallada,
+                filasLote: filasLotesArr
+            };
+
+            historialLog.unshift(nuevoLog);
+            guardarDatosSistema();
+            actualizarLogbookUI();
+        }
 
         // NOTIFICACIONES TOAST
         function mostrarToast(mensaje, tipo = 'info') {
@@ -376,7 +517,7 @@
             }, 3500);
         }
 
-        // CAMBIAR MODO DE ASIGNACION (Cantidad vs Rango)
+        // CAMBIAR MODO DE ASIGNACION
         function setModoAsignacion(modo) {
             modoAsignacion = modo;
             const btnCant = document.getElementById('btnModoCantidad');
@@ -397,7 +538,7 @@
             }
         }
 
-        // CARGA DE ARCHIVO REAL (XLSX / CSV / TXT)
+        // CARGA DE ARCHIVO REAL
         function cargarArchivo(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -420,7 +561,6 @@
                         return;
                     }
 
-                    // Mapeo flexible de columnas
                     clientes = json.map((row, idx) => {
                         const keys = Object.keys(row);
                         const findKey = (terms) => keys.find(k => terms.some(t => k.toLowerCase().includes(t))) || null;
@@ -443,14 +583,13 @@
                         };
                     });
 
-                    // Resetear contadores de promotores e historial
                     promotores.forEach(p => p.asignados = 0);
-                    historialLog = [];
+                    registrarMovimientoSistema(`Carga masiva de archivo externo: ${file.name} (${clientes.length} registros).`);
 
                     actualizarTablaClientes();
                     actualizarPromotoresUI();
                     actualizarEstadisticas();
-                    actualizarLogbookUI();
+                    guardarDatosSistema();
 
                     mostrarToast(`¡Éxito! Se cargaron ${clientes.length} clientes del archivo.`, "exito");
                 } catch (err) {
@@ -491,12 +630,12 @@
             }
 
             promotores.forEach(p => p.asignados = 0);
-            historialLog = [];
+            registrarMovimientoSistema("Generación automática de base de prueba de 12,000 clientes.");
 
             actualizarTablaClientes();
             actualizarPromotoresUI();
             actualizarEstadisticas();
-            actualizarLogbookUI();
+            guardarDatosSistema();
 
             mostrarToast("¡Se han generado 12,000 clientes de prueba exitosamente!", "exito");
         }
@@ -520,6 +659,8 @@
             input.value = '';
             actualizarPromotoresUI();
             actualizarEstadisticas();
+            registrarMovimientoSistema(`Registro de nuevo promotor de ventas: "${nombre}".`);
+            guardarDatosSistema();
             mostrarToast(`Promotor "${nombre}" agregado.`, "exito");
         }
 
@@ -527,7 +668,6 @@
             const p = promotores.find(x => x.id === id);
             if (!p) return;
 
-            // Desasignar clientes que pertenecían a este promotor
             clientes.forEach(c => {
                 if (c.promotorId === id) {
                     c.estado = 'Pendiente';
@@ -541,7 +681,9 @@
             actualizarTablaClientes();
             actualizarPromotoresUI();
             actualizarEstadisticas();
-            mostrarToast(`Promotor "${p.nombre}" eliminado. Sus clientes volvieron a Pendientes.`, "info");
+            registrarMovimientoSistema(`Eliminación del promotor "${p.nombre}". Sus clientes regresaron a pendientes.`);
+            guardarDatosSistema();
+            mostrarToast(`Promotor "${p.nombre}" eliminado.`, "info");
         }
 
         function actualizarPromotoresUI() {
@@ -557,7 +699,6 @@
             }
 
             promotores.forEach(p => {
-                // Fila en el contenedor
                 const item = document.createElement('div');
                 item.className = "flex items-center justify-between bg-slate-900/80 border border-slate-800 p-2.5 rounded-xl text-xs";
                 item.innerHTML = `
@@ -581,7 +722,6 @@
                 `;
                 contenedor.appendChild(item);
 
-                // Opción en el select
                 const option = document.createElement('option');
                 option.value = p.id;
                 option.textContent = `${p.nombre} (${p.asignados} asignados)`;
@@ -616,7 +756,6 @@
                     return;
                 }
 
-                // Filtrar los primeros N pendientes
                 let contador = 0;
                 for (let c of clientes) {
                     if (c.estado === 'Pendiente') {
@@ -633,9 +772,9 @@
 
                 const primeraFila = clientesAfectados[0].fila;
                 const ultimaFila = clientesAfectados[clientesAfectados.length - 1].fila;
-                rangoTexto = `Fila ${primeraFila} a ${ultimaFila}`;
+                rangoTexto = `Fila ${primeraFila} a ${ultimaFila} (${clientesAfectados.length} uds)`;
 
-            } else { // Modo Rango de Filas
+            } else {
                 const desde = parseInt(document.getElementById('inputFilaDesde').value) || 0;
                 const hasta = parseInt(document.getElementById('inputFilaHasta').value) || 0;
 
@@ -644,59 +783,50 @@
                     return;
                 }
 
-                clientesAfectados = clientes.filter(c => c.fila >= desde && c.fila <= hasta);
+                clientesAfectados = clientes.filter(c => c.fila >= desde && c.fila <= hasta && c.estado === 'Pendiente');
 
                 if (clientesAfectados.length === 0) {
-                    mostrarToast(`No existen clientes en el rango de filas ${desde} a ${hasta}.`, "advertencia");
+                    mostrarToast(`No hay clientes pendientes disponibles en el rango de filas ${desde} a ${hasta}.`, "advertencia");
                     return;
                 }
 
-                rangoTexto = `Fila ${desde} a ${hasta}`;
+                rangoTexto = `Rango Filas ${desde}-${hasta} (${clientesAfectados.length} uds)`;
             }
 
-            // Aplicar cambio de estado
             clientesAfectados.forEach(c => {
                 c.estado = 'Asignado';
                 c.promotorId = promotor.id;
                 c.promotorNombre = promotor.nombre;
             });
 
-            // Actualizar conteo de promotor
             promotor.asignados = clientes.filter(c => c.promotorId === promotor.id).length;
-
-            // Guardar lista exacta de IDs o Filas asignadas en este lote específico para su exportación posterior
             const filasLote = clientesAfectados.map(c => c.fila);
 
-            // Registrar en Logbook
-            const ahora = new Date();
-            const fechaHora = ahora.toLocaleDateString() + " " + ahora.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            
-            historialLog.unshift({
-                id: Date.now(),
-                fechaHora: fechaHora,
-                promotorNombre: promotor.nombre,
-                promotorId: promotor.id,
-                rangoTexto: rangoTexto,
-                cantidad: clientesAfectados.length,
-                filasLote: filasLote
-            });
+            registrarMovimientoSistema(
+                `Asignación de lote a ${promotor.nombre}`,
+                promotor.nombre,
+                rangoTexto,
+                clientesAfectados.length,
+                filasLote
+            );
 
             actualizarTablaClientes();
             actualizarPromotoresUI();
             actualizarEstadisticas();
-            actualizarLogbookUI();
+            guardarDatosSistema();
 
-            mostrarToast(`¡${clientesAfectados.length} clientes asignados exitosamente a ${promotor.nombre}!`, "exito");
+            mostrarToast(`¡${clientesAfectados.length} clientes asignados a ${promotor.nombre}!`, "exito");
         }
 
-        // EXPORTAR CLIENTES ESPECÍFICOS DE UN LOTE DEL HISTORIAL
+        // EXPORTAR LOTE DEL HISTORIAL
         function exportarLoteHistorial(logId) {
             const itemLog = historialLog.find(l => l.id === logId);
-            if (!itemLog) return;
+            if (!itemLog || !itemLog.filasLote || itemLog.filasLote.length === 0) {
+                mostrarToast("Este registro no contiene un lote de filas asociado para exportar.", "advertencia");
+                return;
+            }
 
-            // Filtrar exactamente los clientes pertenecientes a las filas guardadas de este lote
             const clientesLote = clientes.filter(c => itemLog.filasLote.includes(c.fila));
-
             if (clientesLote.length === 0) {
                 mostrarToast("No se encontraron registros activos para este lote.", "advertencia");
                 return;
@@ -705,7 +835,7 @@
             const dataToExport = clientesLote.map(c => ({
                 Fila_Original: c.fila,
                 Promotor_Asignado: itemLog.promotorNombre,
-                Rango_Asignacion: itemLog.rangoTexto,
+                Lote_Asignacion: itemLog.rangoTexto,
                 Nombre_Cliente: c.nombre,
                 Telefono: c.telefono,
                 Correo: c.correo,
@@ -715,44 +845,53 @@
 
             const ws = XLSX.utils.json_to_sheet(dataToExport);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Clientes_Asignados");
+            XLSX.utils.book_append_sheet(wb, ws, "Lote_Asignado");
 
-            const nombreLote = `Asignacion_${itemLog.promotorNombre.replace(/\s+/g, '_')}_${itemLog.rangoTexto.replace(/\s+/g, '_')}.xlsx`;
-            XLSX.writeFile(wb, nombreLote);
-
-            mostrarToast(`¡Lote de ${itemLog.promotorNombre} exportado en Excel con éxito!`, "exito");
+            XLSX.writeFile(wb, `Lote_${itemLog.promotorNombre.replace(/\s+/g, '_')}.xlsx`);
+            registrarMovimientoSistema(`Exportación de archivo Excel para el lote asignado a ${itemLog.promotorNombre}.`);
+            mostrarToast("Lote exportado con éxito.", "exito");
         }
 
-        // DESHACER LOTE DE HISTORIAL LOGBOOK
+        // DESHACER LOTE
         function deshacerLote(logId) {
             const itemLog = historialLog.find(l => l.id === logId);
-            if (!itemLog) return;
+            if (!itemLog || !itemLog.filasLote) return;
 
-            // Revertir estado únicamente de las filas pertenecientes a este lote
             clientes.forEach(c => {
-                if (itemLog.filasLote.includes(c.fila) && c.promotorId === itemLog.promotorId) {
+                if (itemLog.filasLote.includes(c.fila) && c.promotorNombre === itemLog.promotorNombre) {
                     c.estado = 'Pendiente';
                     c.promotorId = null;
                     c.promotorNombre = null;
                 }
             });
 
-            // Recalcular asignados de promotores
             promotores.forEach(p => {
                 p.asignados = clientes.filter(c => c.promotorId === p.id).length;
             });
 
             historialLog = historialLog.filter(l => l.id !== logId);
+            registrarMovimientoSistema(`Reversión/Deshacer lote asignado a ${itemLog.promotorNombre}.`);
 
             actualizarTablaClientes();
             actualizarPromotoresUI();
             actualizarEstadisticas();
+            guardarDatosSistema();
             actualizarLogbookUI();
 
-            mostrarToast(`Lote deshecho. Clientes revertidos a Pendientes.`, "info");
+            mostrarToast("Lote revertido a pendientes correctamente.", "info");
         }
 
-        // TABLA Y VISOR DE CLIENTES CON FILTRO Y SCROLL
+        function limpiarHistorialPermanente() {
+            if (confirm("¿Desea vaciar el historial de movimientos registrados?")) {
+                historialLog = [];
+                registrarMovimientoSistema("Limpieza manual del historial de movimientos.");
+                guardarDatosSistema();
+                actualizarLogbookUI();
+                mostrarToast("Historial vaciado.", "info");
+            }
+        }
+
+        // TABLA Y VISOR DE CLIENTES
         function actualizarTablaClientes() {
             filtrarTablaClientes();
         }
@@ -789,8 +928,6 @@
                 return;
             }
 
-            // Para asegurar rendimiento fluido con miles de registros en la UI,
-            // renderizamos hasta los primeros 500 del filtro actual en el DOM con virtualización básica
             const limiteRender = Math.min(filtrados.length, 500);
 
             for (let i = 0; i < limiteRender; i++) {
@@ -822,26 +959,26 @@
 
             if (filtrados.length > 500) {
                 const trExtra = document.createElement('tr');
-                trExtra.innerHTML = `<td colspan="5" class="py-2 text-center text-slate-500 italic text-[11px]">Y ${filtrados.length - 500} registros más... (Usa el buscador para afinar)</td>`;
+                trExtra.innerHTML = `<td colspan="5" class="py-2 text-center text-slate-500 italic text-[11px]">Y ${filtrados.length - 500} registros más...</td>`;
                 tbody.appendChild(trExtra);
             }
 
             lucide.createIcons();
         }
 
-        // LOGBOOK HISTORIAL
+        // LOGBOOK UI
         function actualizarLogbookUI() {
             const tbody = document.getElementById('tbodyLogbook');
             const cntBadge = document.getElementById('cntRegistrosLog');
             tbody.innerHTML = '';
 
-            cntBadge.innerText = `${historialLog.length} Lotes`;
+            cntBadge.innerText = `${historialLog.length} Eventos`;
 
             if (historialLog.length === 0) {
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="5" class="py-8 text-center text-slate-500">
-                            No hay asignaciones registradas en esta sesión.
+                            No hay movimientos registrados.
                         </td>
                     </tr>`;
                 return;
@@ -850,21 +987,25 @@
             historialLog.forEach(log => {
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-slate-800/40 transition-colors";
+                
+                const tieneLote = log.filasLote && log.filasLote.length > 0;
+                
                 tr.innerHTML = `
                     <td class="py-2.5 px-3 font-mono text-[11px] text-slate-400">${log.fechaHora}</td>
+                    <td class="py-2.5 px-3 font-medium text-purple-300">@${log.usuario}</td>
                     <td class="py-2.5 px-3 font-semibold text-white">${log.promotorNombre}</td>
-                    <td class="py-2.5 px-3 text-center font-mono text-emerald-400 font-semibold">${log.rangoTexto}</td>
-                    <td class="py-2.5 px-3 text-center font-bold text-white">${log.cantidad} Clientes</td>
+                    <td class="py-2.5 px-3 text-center">
+                        <span class="block font-mono text-emerald-400 font-semibold text-[11px]">${log.rangoTexto || log.descripcion}</span>
+                    </td>
                     <td class="py-2.5 px-3 text-right">
                         <div class="flex items-center justify-end gap-2">
-                            <button onclick="exportarLoteHistorial(${log.id})" title="Exportar archivo Excel de este lote" 
-                                class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 font-semibold px-2.5 py-1 rounded-lg transition-all text-[11px] flex items-center gap-1">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar
+                            ${tieneLote ? `
+                            <button onclick="exportarLoteHistorial(${log.id})" title="Exportar Excel" class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 font-semibold px-2 py-1 rounded transition text-[10px] flex items-center gap-1">
+                                <i data-lucide="download" class="w-3 h-3"></i> Excel
                             </button>
-                            <button onclick="deshacerLote(${log.id})" title="Revertir este lote" 
-                                class="text-slate-400 hover:text-red-400 p-1 hover:bg-slate-800 rounded transition">
+                            <button onclick="deshacerLote(${log.id})" title="Revertir lote" class="text-slate-400 hover:text-red-400 p-1 hover:bg-slate-800 rounded transition">
                                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                            </button>
+                            </button>` : `<span class="text-[10px] text-slate-500 italic">Movimiento de sistema</span>`}
                         </div>
                     </td>
                 `;
@@ -874,7 +1015,7 @@
             lucide.createIcons();
         }
 
-        // ACTUALIZACION DE ESTADISTICAS Y KPIS
+        // ACTUALIZAR ESTADISTICAS
         function actualizarEstadisticas() {
             const total = clientes.length;
             const asignados = clientes.filter(c => c.estado === 'Asignado').length;
@@ -886,7 +1027,7 @@
             document.getElementById('statPromotores').innerText = promotores.length;
         }
 
-        // EXPORTAR A EXCEL (General o por Promotor)
+        // EXPORTAR GENERAL
         function exportarReporteGlobal() {
             if (clientes.length === 0) {
                 mostrarToast("No hay datos para exportar.", "advertencia");
@@ -908,6 +1049,7 @@
             XLSX.utils.book_append_sheet(wb, ws, "Reporte Global");
 
             XLSX.writeFile(wb, `Reporte_Global_Cartera_${new Date().toISOString().slice(0,10)}.xlsx`);
+            registrarMovimientoSistema("Exportación del reporte general de cartera de clientes.");
             mostrarToast("Reporte general exportado correctamente.", "exito");
         }
 
@@ -916,7 +1058,6 @@
             if (!promotor) return;
 
             const asignadosPromotor = clientes.filter(c => c.promotorId === promotorId);
-
             if (asignadosPromotor.length === 0) {
                 mostrarToast(`El promotor ${promotor.nombre} no tiene clientes asignados.`, "advertencia");
                 return;
@@ -937,6 +1078,7 @@
             XLSX.utils.book_append_sheet(wb, ws, promotor.nombre.substring(0, 30));
 
             XLSX.writeFile(wb, `Cartera_${promotor.nombre.replace(/\s+/g, '_')}.xlsx`);
+            registrarMovimientoSistema(`Exportación de cartera completa del promotor ${promotor.nombre}.`);
             mostrarToast(`Cartera de ${promotor.nombre} exportada.`, "exito");
         }
     </script>
